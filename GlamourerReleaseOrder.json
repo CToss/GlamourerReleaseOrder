@@ -1,0 +1,8 @@
+{
+  "Author": "CToss",
+  "Name": "Glamourer Release Order",
+  "Punchline": "Pick gear for Glamourer in release order instead of alphabetical.",
+  "Description": "Opens a gear picker (/gro) that lists every item for a slot sorted by the patch it was released in, and applies your pick through Glamourer. Requires Glamourer.",
+  "ApplicableVersion": "any",
+  "Tags": ["Glamourer", "Glamour", "Gear"]
+}

@@ -1,0 +1,11 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.5.1.0</Version>
+    <Description>Companion gear picker for Glamourer that lists gear in release order.</Description>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data\patches.tsv" LogicalName="patches.tsv" />
+    <EmbeddedResource Include="Data\item-patch.tsv" LogicalName="item-patch.tsv" />
+  </ItemGroup>
+</Project>
