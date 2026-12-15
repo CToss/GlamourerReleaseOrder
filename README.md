@@ -41,6 +41,27 @@ Glamourer must be installed and enabled. Built against Dalamud API 15 (Dalamud 1
 - **Hairstyle** and **Face Paint**, listed for your character's race and gender with their preview pictures. Styles you get at character creation are grouped first; unlockable ones (Modern Aesthetics / Modern Cosmetics) are grouped by the patch their unlock item came out in. Click one to apply it through Glamourer; nothing else about your character changes.
 - **Open Glamourer** for height, face, colors and the rest.
 
+### Dyes tab
+
+- **Pick a color** on the color wheel, or click a dye you are wearing to start from it.
+- **Color scheme**: monochrome, complementary, analogous, triadic or split complementary. For each color of the scheme it lists the closest dyes (measured in CIE Lab, so "closest" is what the eye sees), plus neutrals. Turn off **Include metallic dyes** to leave those out.
+- Click a dye to make it the **main** color, right-click to make it the **accent**.
+- Tick the slots to dye (head, body, hands, legs, feet, weapons), then **Apply main + accent** (dye 1 gets main, dye 2 gets accent), **Main color only**, or **Remove dyes**. Applied through Glamourer, so nothing is spent.
+
+### Fashion Report tab
+
+- Shows this week's theme and the hint for each of the 11 slots once the game has loaded them: talk to the Masked Rose at the Gold Saucer (or open the Fashion Report) once.
+- Pick a slot to list the gear you own for it, grouped by patch, with a search box. Click a piece to try it on through Glamourer.
+- "Gear you own" counts your bags, armoury chest and saddlebags, plus the glamour dresser and armoire once you have opened them (they are remembered per character).
+- **Preview my best outfit this week** puts on the outfit the Masked Rose scored highest.
+- Limit: the game only gives the hint names, not which items match them (that is decided on the server), so the tab can't pick the right pieces for you. **Find this week's answers online** opens the community guides (Kaiyoko Star's weekly posts); search for the item names they list.
+
+### Collections tab
+
+- **Minions, Mounts, Emotes, Orchestrion Rolls**, each with how many you have and a progress bar. Collected status comes from the game.
+- The list is grouped by the patch each one was released in, newest first, with **All / Missing / Collected**, search, and **Market board only** (only things whose unlock item can be bought).
+- **What's next to farm** lists only what you are missing, oldest patch first. Hover a row to see the unlock item and whether it can be traded.
+
 ## Where the release order comes from
 
 Patch data bundled from FFXIV Teamcraft's item-to-patch table (about 51,000 items, up to patch 7.57). Items released after that are listed under "Newer than bundled data", sorted by item ID. Within one patch, items are sorted by item ID.
@@ -51,4 +72,4 @@ Needs the .NET 10 SDK. In the `source` folder run `dotnet build -c Release`. On 
 
 ## Data credits
 
-`Data/item-patch.tsv` and `Data/patches.tsv` are converted from FFXIV Teamcraft's `item-patch.json` and `patch-names.json` (github.com/ffxiv-teamcraft/ffxiv-teamcraft). Glamourer IPC labels match Glamourer.Api (Ottermandias).
+`Data/item-patch.tsv` and `Data/patches.tsv` are converted from FFXIV Teamcraft's `item-patch.json` and `patch-names.json` (github.com/ffxiv-teamcraft/ffxiv-teamcraft). `Data/collect-patch.tsv` (minion, mount, emote and orchestrion patches) is converted from xivapi's ffxiv-datamining-patches (`Companion`, `Mount`, `Emote`, `Orchestrion`), the same tables Teamcraft builds its patch data from. Glamourer IPC labels match Glamourer.Api (Ottermandias).

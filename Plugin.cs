@@ -15,7 +15,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly PickerWindow            _picker;
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IDataManager data, ITextureProvider textures,
-        IObjectTable objects, ITargetManager targets, IPluginLog log)
+        IObjectTable objects, ITargetManager targets, IPluginLog log, IUnlockState unlocks, IGameInventory inventory,
+        IPlayerState player)
     {
         _pi       = pi;
         _commands = commands;
@@ -24,7 +25,12 @@ public sealed class Plugin : IDalamudPlugin
         var catalog = new GearCatalog(data, release);
         log.Information($"Loaded {catalog.ById.Count} equippable items, {release.Patches.Count} patches.");
 
-        _picker = new PickerWindow(catalog, new GlamourerIpc(pi), textures, objects, targets, data, new CustomizeCatalog(data, textures, release));
+        var config      = pi.GetPluginConfig() as Configuration ?? new Configuration();
+        var glamourer   = new GlamourerIpc(pi);
+        var collections = new CollectionCatalog(data, unlocks, release);
+        var owned       = new OwnedGear(pi, config, inventory, player, data);
+        _picker = new PickerWindow(catalog, glamourer, textures, objects, targets, data, new CustomizeCatalog(data, textures, release),
+            new DyeTab(data, catalog, glamourer), new CollectionTab(collections, textures), new FashionTab(catalog, owned, glamourer, textures, data));
         _windows.AddWindow(_picker);
 
         _commands.AddHandler(Command, new CommandInfo((_, _) => _picker.Toggle())
