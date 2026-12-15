@@ -49,11 +49,15 @@ Glamourer must be installed and enabled. Built against Dalamud API 15 (Dalamud 1
 
 ### Dyes tab
 
-- **Dyes** (left): every dye, grouped like the game's dye window (whites and greys, reds, browns, yellows, greens, blues, purples, special), with a search box. Click a dye to set your **main** dye, right-click to set the **accent**. Turn off **Include metallic dyes** to hide those.
-- **Your palette**: click **Main** or **Accent** to choose which one a dye click changes (the other one is on right-click). **Swap** and **Clear** are next to them.
-- Tick the slots to dye (head, body, hands, legs, feet, weapons). With **Dye the ticked slots as soon as I click a dye** on (the default) every pick is tried on straight away; otherwise use **Apply main + accent**, **Main dye only** or **Remove dyes**. Applied through Glamourer, so nothing is spent.
-- **Dyes that go with your main dye**: pick a scheme (similar shades, complementary, analogous, triadic, split complementary) and it lists the closest real dyes for it (measured in CIE Lab, so "closest" is what the eye sees), plus neutrals. Click them like any other dye.
-- **Advanced: match any color** (folded away): enter any color and see the closest dyes.
+The tab explains itself at the top. In short:
+
+1. **Gear to dye**: tick the slots (head, body, hands, legs, feet, weapons).
+2. **Click a dye** in the list on the left (grouped like the game's dye window, with search). That is **color 1**, each item's first dye slot. Right-click a dye for **color 2**, the second dye slot.
+3. **Dyes that go with color 1**: pick a style (same color family, contrast, neighbor colors, three-way mix, soft contrast) and click one of the suggested real dyes to make it color 2. Closest is measured in CIE Lab, so "closest" is what the eye sees.
+
+With **Change my gear as soon as I click a dye** on (the default) every pick is tried on straight away through Glamourer, so nothing is spent. Turn it off to use **Apply now**. **Swap colors** and **Remove dyes from the ticked gear** are under your colors; click a color square to clear it.
+
+**Advanced: match any color** (folded away) finds the dyes closest to any color you type.
 
 ### Fashion Report tab
 
