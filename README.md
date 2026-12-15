@@ -10,8 +10,10 @@ Formerly **Glamourer Release Order**. A small companion plugin for Glamourer. Ty
 2. Under **Custom Plugin Repositories**, paste this URL into the empty box, click the **+**, make sure its **Enabled** box is ticked, then click **Save and Close**:
 
    ```
-   https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/repo.json
+   https://raw.githubusercontent.com/CToss/CTossFFXIVRepos/main/repo.json
    ```
+
+   This is CToss's plugin list, which also offers [Submarine Route Planner](https://github.com/CToss/Submarine-Route-Planner-FFXIV). The older link `https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/repo.json` still works, but the link above is preferred. If you have the old one, swap it for the new one (keeping both shows the plugin twice).
 3. Type `/xlplugins`, search for **Glamourer Reforged** under **All Plugins**, and click **Install**.
 4. Type `/gro`.
 
@@ -19,7 +21,7 @@ Updates arrive through Dalamud like any other plugin. If you used the dev plugin
 
 ## Releasing a new version
 
-Bump `<Version>` in `GlamourerReleaseOrder.csproj`, build, put the built `latest.zip` (the `.dll`, `.json` and `.deps.json` at its root, plus `images/icon.png`) in `dist/`, and set `AssemblyVersion` and `LastUpdate` in `repo.json` to match. Dalamud offers the update once that is on `main`.
+Bump `<Version>` in `GlamourerReleaseOrder.csproj`, build, put the built `latest.zip` (the `.dll`, `.json` and `.deps.json` at its root, plus `images/icon.png`) in `dist/`, and set `AssemblyVersion` and `LastUpdate` to match in both `repo.json` here (the older link) and the Glamourer Reforged entry of `repo.json` in [CToss/CTossFFXIVRepos](https://github.com/CToss/CTossFFXIVRepos). Dalamud offers the update once that is on `main`.
 
 ## Install as a dev plugin
 
