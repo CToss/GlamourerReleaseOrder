@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.7.0.0</Version>
+    <Version>0.7.1.0</Version>
     <Description>Glamourer Reforged: companion gear picker for Glamourer that lists gear in release order.</Description>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
