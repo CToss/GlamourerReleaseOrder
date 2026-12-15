@@ -29,6 +29,7 @@ public sealed class DyeTab
     private Vector3 _color = new(0.55f, 0.20f, 0.25f);
     private int     _scheme = 1;
     private bool    _metallic = true;
+    private bool    _applyOnClick = true;
     private byte    _main;
     private byte    _accent;
     private readonly HashSet<GearSlot> _selected = [GearSlot.Head, GearSlot.Body, GearSlot.Hands, GearSlot.Legs, GearSlot.Feet];
@@ -61,7 +62,7 @@ public sealed class DyeTab
     public (string Text, bool Error)? Draw(int? index, IReadOnlyDictionary<GearSlot, SlotState> state)
     {
         (string, bool)? result = null;
-        if (ImGui.BeginChild("##dyecolor", new Vector2(320 * PickerWindow.Scale(), -1), true))
+        if (ImGui.BeginChild("##dyecolor", new Vector2(320 * PickerWindow.Scale(), -1), true, ImGuiWindowFlags.AlwaysVerticalScrollbar))
             DrawColorPicker(state);
         ImGui.EndChild();
 
@@ -75,7 +76,7 @@ public sealed class DyeTab
             result = DrawSlots(index, state);
             ImGui.Spacing();
             ImGui.Separator();
-            DrawSuggestions();
+            result = DrawSuggestions(index, state) ?? result;
         }
 
         ImGui.EndChild();
@@ -87,8 +88,13 @@ public sealed class DyeTab
     private void DrawColorPicker(IReadOnlyDictionary<GearSlot, SlotState> state)
     {
         ImGui.TextColored(PickerWindow.HeaderColor, "Pick a color");
-        ImGui.SetNextItemWidth(-1);
-        ImGui.ColorPicker3("##color", ref _color, ImGuiColorEditFlags.NoSidePreview | ImGuiColorEditFlags.PickerHueWheel);
+        // A fixed width: sized to the space left, the wheel's height turned the panel's scrollbar on and off every frame,
+        // which resized the wheel each time and made it flicker.
+        var style = ImGui.GetStyle();
+        ImGui.SetNextItemWidth(320 * PickerWindow.Scale() - 2 * style.WindowPadding.X - style.ScrollbarSize - 2);
+        ImGui.ColorPicker3("##color", ref _color,
+            ImGuiColorEditFlags.NoSidePreview | ImGuiColorEditFlags.NoSmallPreview | ImGuiColorEditFlags.NoTooltip
+          | ImGuiColorEditFlags.PickerHueWheel);
 
         ImGui.Spacing();
         ImGui.TextColored(PickerWindow.MutedColor, "Or start from a dye you are wearing:");
@@ -143,7 +149,8 @@ public sealed class DyeTab
     {
         var dye = _byId.GetValueOrDefault(id);
         ImGui.BeginGroup();
-        Ui.Swatch($"##pal{label}", dye?.Abgr ?? 0, size, dye?.Name ?? "No dye");
+        if (Ui.Swatch($"##pal{label}", dye?.Abgr ?? 0, size, dye == null ? "No dye" : $"{dye.Name}\nClick to use it as the picked color") && dye != null)
+            _color = dye.Rgb;
         ImGui.SameLine();
         ImGui.BeginGroup();
         ImGui.TextColored(PickerWindow.MutedColor, label);
@@ -219,16 +226,20 @@ public sealed class DyeTab
         return done == 0 ? ("Tick at least one slot with an item in it.", true) : ($"Dyed {done} slot{(done == 1 ? "" : "s")}.", false);
     }
 
-    private void DrawSuggestions()
+    private (string, bool)? DrawSuggestions(int? index, IReadOnlyDictionary<GearSlot, SlotState> state)
     {
         ImGui.TextColored(PickerWindow.HeaderColor, "Matching dyes");
         ImGui.SameLine();
         ImGui.TextColored(PickerWindow.MutedColor, "closest first");
+        ImGui.SameLine();
+        ImGui.Checkbox("Dye ticked slots on click", ref _applyOnClick);
         if (!ImGui.BeginChild("##sugg", new Vector2(-1, -1), false))
         {
             ImGui.EndChild();
-            return;
+            return null;
         }
+
+        (string, bool)? result = null;
 
         var size = new Vector2(1.9f * ImGui.GetTextLineHeight());
         foreach (var (label, target, matches) in _groups)
@@ -240,22 +251,34 @@ public sealed class DyeTab
             foreach (var dye in matches)
             {
                 ImGui.SameLine();
-                var tip = $"{dye.Name}{(dye.Metallic ? " (metallic)" : string.Empty)}\nClick: use as main\nRight-click: use as accent";
+                var tip = $"{dye.Name}{(dye.Metallic ? " (metallic)" : string.Empty)}\nClick: use as main\nRight-click: use as accent{(_applyOnClick ? "\n(dyes the ticked slots right away)" : string.Empty)}";
                 if (Ui.Swatch($"##d{dye.Id}", dye.Abgr, size, tip, dye.Id == _main || dye.Id == _accent))
+                {
                     _main = dye.Id;
+                    if (_applyOnClick)
+                        result = Apply(index, state, _main, _accent);
+                }
+
                 if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                {
                     _accent = dye.Id;
+                    if (_applyOnClick)
+                        result = Apply(index, state, _main, _accent);
+                }
             }
 
             ImGui.PopID();
         }
 
         ImGui.EndChild();
+        return result;
     }
 
     private void Rebuild()
     {
-        var key = $"{_color}|{_scheme}|{_metallic}";
+        // Keyed on the color in whole 0-255 steps: the picker nudges the float values a little while the mouse is over it,
+        // and rebuilding on every nudge reset the main and accent picks each frame, so clicks on the suggestions never stuck.
+        var key = $"{ToAbgr(_color):X8}|{_scheme}|{_metallic}";
         if (key == _key)
             return;
 

@@ -49,7 +49,7 @@ Glamourer must be installed and enabled. Built against Dalamud API 15 (Dalamud 1
 
 - **Pick a color** on the color wheel, or click a dye you are wearing to start from it.
 - **Color scheme**: monochrome, complementary, analogous, triadic or split complementary. For each color of the scheme it lists the closest dyes (measured in CIE Lab, so "closest" is what the eye sees), plus neutrals. Turn off **Include metallic dyes** to leave those out.
-- Click a dye to make it the **main** color, right-click to make it the **accent**.
+- Click a dye to make it the **main** color, right-click to make it the **accent**. With **Dye ticked slots on click** on (the default) the ticked slots are dyed right away. Click the Main or Accent square to move the color wheel to that dye.
 - Tick the slots to dye (head, body, hands, legs, feet, weapons), then **Apply main + accent** (dye 1 gets main, dye 2 gets accent), **Main color only**, or **Remove dyes**. Applied through Glamourer, so nothing is spent.
 
 ### Fashion Report tab
