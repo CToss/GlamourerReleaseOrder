@@ -29,5 +29,34 @@
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/dist/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/dist/latest.zip",
     "LastUpdate": 1797336673
+  },
+  {
+    "Author": "CToss",
+    "Name": "Submarine Route Planner",
+    "InternalName": "SubmarineRoutePlanner",
+    "AssemblyVersion": "0.3.2.0",
+    "Description": "Reads your submarines in the company workshop (or takes a build you enter) and ranks every reachable route by expected gil per day, using community drop records, sector breakpoints and the game's own part and sector data. Includes a build finder. Open with /subroute.",
+    "IconUrl": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/SubmarineRoutePlanner/images/icon.png",
+    "ApplicableVersion": "any",
+    "Tags": [
+      "Submarine",
+      "Submersible",
+      "Gil",
+      "Free Company"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "Punchline": "Find the submarine routes and builds that make the most gil per day.",
+    "AcceptsFeedback": true,
+    "RepoUrl": "https://github.com/CToss/GlamourerReleaseOrder/tree/main/SubmarineRoutePlanner",
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/SubmarineRoutePlanner/dist/latest.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/SubmarineRoutePlanner/dist/latest.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/SubmarineRoutePlanner/dist/latest.zip",
+    "LastUpdate": 1797337194
   }
 ]

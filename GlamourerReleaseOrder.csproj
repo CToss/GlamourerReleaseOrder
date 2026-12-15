@@ -6,6 +6,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Submarine Route Planner is a separate plugin in its own folder. -->
+    <Compile Remove="SubmarineRoutePlanner\**" />
+    <None Remove="SubmarineRoutePlanner\**" />
+    <EmbeddedResource Remove="SubmarineRoutePlanner\**" />
     <EmbeddedResource Include="Data\patches.tsv" LogicalName="patches.tsv" />
     <EmbeddedResource Include="Data\item-patch.tsv" LogicalName="item-patch.tsv" />
     <EmbeddedResource Include="Data\collect-patch.tsv" LogicalName="collect-patch.tsv" />

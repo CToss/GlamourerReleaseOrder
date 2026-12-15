@@ -4,6 +4,8 @@
 
 Formerly **Glamourer Release Order**. A small companion plugin for Glamourer. Type `/gro` in game to open a gear picker that lists every item for a slot in release order (newest first by default, grouped under patch headers). Clicking an item applies it through Glamourer, the same as picking it in Glamourer's own window, and keeps the dyes already on that slot.
 
+This repository also hosts **[Submarine Route Planner](SubmarineRoutePlanner/)** (`/subroute`), which ranks submarine voyages by gil per day. Both plugins come from the one repository URL below.
+
 ## Install (custom plugin repository)
 
 1. In game, type `/xlsettings` and open the **Experimental** tab.
@@ -12,7 +14,7 @@ Formerly **Glamourer Release Order**. A small companion plugin for Glamourer. Ty
    ```
    https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/repo.json
    ```
-3. Type `/xlplugins`, search for **Glamourer Reforged** under **All Plugins**, and click **Install**.
+3. Type `/xlplugins`, search for **Glamourer Reforged** (or **Submarine Route Planner**) under **All Plugins**, and click **Install**.
 4. Type `/gro`.
 
 Updates arrive through Dalamud like any other plugin. If you used the dev plugin before, remove it from **Dev Plugin Locations** first so the two copies don't clash.
