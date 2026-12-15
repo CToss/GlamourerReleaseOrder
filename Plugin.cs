@@ -35,7 +35,7 @@ public sealed class Plugin : IDalamudPlugin
 
         _commands.AddHandler(Command, new CommandInfo((_, _) => _picker.Toggle())
         {
-            HelpMessage = "Open the release-order gear picker for Glamourer.",
+            HelpMessage = "Open Glamourer Reforged, the release-order gear picker for Glamourer.",
         });
         _pi.UiBuilder.Draw         += _windows.Draw;
         _pi.UiBuilder.OpenMainUi   += _picker.Toggle;

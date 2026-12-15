@@ -57,7 +57,7 @@ public sealed class PickerWindow : Window
     public PickerWindow(GearCatalog catalog, GlamourerIpc glamourer, ITextureProvider textures, IObjectTable objects,
         ITargetManager targets, IDataManager data, CustomizeCatalog customize, DyeTab dyeTab, CollectionTab collectionTab,
         FashionTab fashionTab)
-        : base($"Glamourer Release Order v{typeof(PickerWindow).Assembly.GetName().Version?.ToString(3)}###GlamourerReleaseOrder")
+        : base($"Glamourer Reforged v{typeof(PickerWindow).Assembly.GetName().Version?.ToString(3)}###GlamourerReleaseOrder")
     {
         _catalog   = catalog;
         _glamourer = glamourer;
