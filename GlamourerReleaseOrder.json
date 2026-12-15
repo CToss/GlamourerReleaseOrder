@@ -2,7 +2,14 @@
   "Author": "CToss",
   "Name": "Glamourer Release Order",
   "Punchline": "Pick gear for Glamourer in release order instead of alphabetical.",
-  "Description": "Opens a gear picker (/gro) that lists every item for a slot sorted by the patch it was released in, and applies your pick through Glamourer. Requires Glamourer.",
+  "Description": "Opens a gear picker (/gro) that lists every item for a slot sorted by the patch it was released in, and applies your pick through Glamourer. Also has a dye palette helper, a Fashion Report helper that lists the gear you own for each slot, and a checklist of minions, mounts, emotes and orchestrion rolls by patch. Requires Glamourer.",
   "ApplicableVersion": "any",
-  "Tags": ["Glamourer", "Glamour", "Gear"]
+  "Tags": [
+    "Glamourer",
+    "Glamour",
+    "Gear",
+    "Dye",
+    "Fashion Report",
+    "Collection"
+  ]
 }

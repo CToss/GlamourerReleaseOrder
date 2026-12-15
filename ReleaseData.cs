@@ -20,6 +20,7 @@ public sealed record PatchInfo(int Id, string Version, long Release, string Name
 public sealed class ReleaseData
 {
     private readonly Dictionary<uint, PatchInfo> _itemPatch = new();
+    private readonly Dictionary<(char, uint), PatchInfo> _collectPatch = new();
     public readonly Dictionary<int, PatchInfo>  Patches    = new();
 
     public ReleaseData()
@@ -37,7 +38,19 @@ public sealed class ReleaseData
             if (Patches.TryGetValue(patch, out var info))
                 _itemPatch[item] = info;
         }
+
+        foreach (var cols in ReadTsv("collect-patch.tsv"))
+        {
+            var id    = uint.Parse(cols[1], CultureInfo.InvariantCulture);
+            var patch = int.Parse(cols[2], CultureInfo.InvariantCulture);
+            if (Patches.TryGetValue(patch, out var info))
+                _collectPatch[(cols[0][0], id)] = info;
+        }
     }
+
+    /// <summary> Patch of a collectible: kind C (minion), M (mount), E (emote) or O (orchestrion roll). </summary>
+    public PatchInfo GetCollectible(char kind, uint id)
+        => _collectPatch.TryGetValue((kind, id), out var p) ? p : PatchInfo.Unknown;
 
     public PatchInfo Get(uint itemId)
         => _itemPatch.TryGetValue(itemId, out var p) ? p : PatchInfo.Unknown;

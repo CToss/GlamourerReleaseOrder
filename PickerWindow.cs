@@ -47,12 +47,16 @@ public sealed class PickerWindow : Window
     private Dictionary<GearSlot, SlotState> _state       = new();
     private Newtonsoft.Json.Linq.JObject?   _stateJson;
     private readonly CustomizeTab           _customizeTab;
+    private readonly DyeTab                 _dyeTab;
+    private readonly CollectionTab          _collectionTab;
+    private readonly FashionTab             _fashionTab;
     private DateTime                        _nextRefresh = DateTime.MinValue;
     private string                          _status      = string.Empty;
     private bool                            _statusError;
 
     public PickerWindow(GearCatalog catalog, GlamourerIpc glamourer, ITextureProvider textures, IObjectTable objects,
-        ITargetManager targets, IDataManager data, CustomizeCatalog customize)
+        ITargetManager targets, IDataManager data, CustomizeCatalog customize, DyeTab dyeTab, CollectionTab collectionTab,
+        FashionTab fashionTab)
         : base($"Glamourer Release Order v{typeof(PickerWindow).Assembly.GetName().Version?.ToString(3)}###GlamourerReleaseOrder")
     {
         _catalog   = catalog;
@@ -61,6 +65,9 @@ public sealed class PickerWindow : Window
         _objects   = objects;
         _targets   = targets;
         _customizeTab = new CustomizeTab(customize, glamourer, textures);
+        _dyeTab        = dyeTab;
+        _collectionTab = collectionTab;
+        _fashionTab    = fashionTab;
         SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = new Vector2(700, 480),
@@ -102,7 +109,19 @@ public sealed class PickerWindow : Window
     {
         if (_glamourer.ApiVersion() == null)
         {
-            ImGui.TextColored(ErrorColor, "Glamourer is not loaded. Install and enable Glamourer, then reopen this window.");
+            // Collections don't need Glamourer, so keep that tab usable.
+            ImGui.TextColored(ErrorColor, "Glamourer is not loaded. Install and enable Glamourer for the gear, dye and Fashion Report tabs.");
+            if (ImGui.BeginTabBar("##tabsnoglam"))
+            {
+                if (ImGui.BeginTabItem("Collections"))
+                {
+                    _collectionTab.Draw();
+                    ImGui.EndTabItem();
+                }
+
+                ImGui.EndTabBar();
+            }
+
             return;
         }
 
@@ -140,7 +159,33 @@ public sealed class PickerWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Dyes"))
+        {
+            ShowResult(index, _dyeTab.Draw(index, _state));
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Fashion Report"))
+        {
+            ShowResult(index, _fashionTab.Draw(index, _state));
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Collections"))
+        {
+            _collectionTab.Draw();
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
+    }
+
+    private void ShowResult(int? index, (string Text, bool Error)? status)
+    {
+        if (status == null)
+            return;
+        SetStatus(status.Value.Text, status.Value.Error);
+        RefreshState(index, true);
     }
 
     internal static float Scale()
