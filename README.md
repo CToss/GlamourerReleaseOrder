@@ -47,10 +47,11 @@ Glamourer must be installed and enabled. Built against Dalamud API 15 (Dalamud 1
 
 ### Dyes tab
 
-- **Pick a color** on the color wheel, or click a dye you are wearing to start from it.
-- **Color scheme**: monochrome, complementary, analogous, triadic or split complementary. For each color of the scheme it lists the closest dyes (measured in CIE Lab, so "closest" is what the eye sees), plus neutrals. Turn off **Include metallic dyes** to leave those out.
-- Click a dye to make it the **main** color, right-click to make it the **accent**. With **Dye ticked slots on click** on (the default) the ticked slots are dyed right away. Click the Main or Accent square to move the color wheel to that dye.
-- Tick the slots to dye (head, body, hands, legs, feet, weapons), then **Apply main + accent** (dye 1 gets main, dye 2 gets accent), **Main color only**, or **Remove dyes**. Applied through Glamourer, so nothing is spent.
+- **Dyes** (left): every dye, grouped like the game's dye window (whites and greys, reds, browns, yellows, greens, blues, purples, special), with a search box. Click a dye to set your **main** dye, right-click to set the **accent**. Turn off **Include metallic dyes** to hide those.
+- **Your palette**: click **Main** or **Accent** to choose which one a dye click changes (the other one is on right-click). **Swap** and **Clear** are next to them.
+- Tick the slots to dye (head, body, hands, legs, feet, weapons). With **Dye the ticked slots as soon as I click a dye** on (the default) every pick is tried on straight away; otherwise use **Apply main + accent**, **Main dye only** or **Remove dyes**. Applied through Glamourer, so nothing is spent.
+- **Dyes that go with your main dye**: pick a scheme (similar shades, complementary, analogous, triadic, split complementary) and it lists the closest real dyes for it (measured in CIE Lab, so "closest" is what the eye sees), plus neutrals. Click them like any other dye.
+- **Advanced: match any color** (folded away): enter any color and see the closest dyes.
 
 ### Fashion Report tab
 
