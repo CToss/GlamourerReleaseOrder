@@ -3,7 +3,7 @@
     "Author": "CToss",
     "Name": "Glamourer Reforged",
     "InternalName": "GlamourerReleaseOrder",
-    "AssemblyVersion": "0.7.1.0",
+    "AssemblyVersion": "0.7.2.0",
     "Description": "Opens a gear picker (/gro) that lists every item for a slot sorted by the patch it was released in, and applies your pick through Glamourer. Also has a dye palette helper, a Fashion Report helper that lists the gear you own for each slot, and a checklist of minions, mounts, emotes and orchestrion rolls by patch. Requires Glamourer.",
     "IconUrl": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/images/icon.png",
     "ApplicableVersion": "any",
@@ -28,6 +28,6 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/dist/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/dist/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/dist/latest.zip",
-    "LastUpdate": 1797336326
+    "LastUpdate": 1797336673
   }
 ]

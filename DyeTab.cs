@@ -8,35 +8,47 @@ using Lumina.Excel.Sheets;
 
 namespace GlamourerReleaseOrder;
 
-/// <summary> The Dyes tab: pick a color, get matching dyes in a color scheme, and dye several slots at once. </summary>
+/// <summary> The Dyes tab: the game's dyes grouped like its dye window, a main and accent pick, matching suggestions, and dyeing
+/// several slots at once. </summary>
 public sealed class DyeTab
 {
     private sealed record Dye(byte Id, string Name, Vector3 Rgb, uint Abgr, Vector3 Lab, bool Metallic, byte Shade, byte Sub);
 
     private static readonly string[] Schemes =
-        ["Monochrome", "Complementary", "Analogous", "Triadic", "Split complementary"];
+        ["Similar shades", "Complementary", "Analogous", "Triadic", "Split complementary"];
 
     private static readonly GearSlot[] DyeSlots =
     [
         GearSlot.Head, GearSlot.Body, GearSlot.Hands, GearSlot.Legs, GearSlot.Feet, GearSlot.MainHand, GearSlot.OffHand,
     ];
 
+    private const uint MainOutline   = 0xFF40D0FF; // Gold.
+    private const uint AccentOutline = 0xFFFFC040; // Light blue.
+
     private readonly GearCatalog  _catalog;
     private readonly GlamourerIpc _glamourer;
     private readonly List<Dye>    _dyes = new();
     private readonly Dictionary<byte, Dye> _byId = new();
+    private readonly List<(string Name, List<Dye> Dyes)> _families = new();
 
-    private Vector3 _color = new(0.55f, 0.20f, 0.25f);
+    private string  _search = string.Empty;
     private int     _scheme = 1;
     private bool    _metallic = true;
     private bool    _applyOnClick = true;
+    private bool    _editAccent;
     private byte    _main;
     private byte    _accent;
+    private Vector3 _custom = new(0.55f, 0.20f, 0.25f);
     private readonly HashSet<GearSlot> _selected = [GearSlot.Head, GearSlot.Body, GearSlot.Hands, GearSlot.Legs, GearSlot.Feet];
 
-    // Suggestions are rebuilt when the color, scheme or filter changes.
+    // Suggestions are rebuilt when the main dye, scheme or filter changes.
     private string _key = string.Empty;
     private readonly List<(string Label, Vector3 Target, List<Dye> Matches)> _groups = new();
+
+    // Set by a click during the frame, applied at the end of it.
+    private (string, bool)? _result;
+    private int? _index;
+    private IReadOnlyDictionary<GearSlot, SlotState> _state = new Dictionary<GearSlot, SlotState>();
 
     public DyeTab(IDataManager data, GearCatalog catalog, GlamourerIpc glamourer)
     {
@@ -55,15 +67,21 @@ public sealed class DyeTab
             _byId[dye.Id] = dye;
         }
 
+        // Same order as the game's dye window: by shade family, then by position inside it.
         _dyes.Sort((a, b) => a.Shade != b.Shade ? a.Shade.CompareTo(b.Shade) : a.Sub.CompareTo(b.Sub));
+        foreach (var group in _dyes.GroupBy(d => d.Shade))
+            _families.Add((FamilyName(group.Key, group.ToList()), group.ToList()));
     }
 
     /// <summary> Draws the tab. Returns a status message after applying something. </summary>
     public (string Text, bool Error)? Draw(int? index, IReadOnlyDictionary<GearSlot, SlotState> state)
     {
-        (string, bool)? result = null;
-        if (ImGui.BeginChild("##dyecolor", new Vector2(320 * PickerWindow.Scale(), -1), true, ImGuiWindowFlags.AlwaysVerticalScrollbar))
-            DrawColorPicker(state);
+        _result = null;
+        _index  = index;
+        _state  = state;
+
+        if (ImGui.BeginChild("##dyelist", new Vector2(340 * PickerWindow.Scale(), -1), true))
+            DrawDyeList();
         ImGui.EndChild();
 
         ImGui.SameLine();
@@ -73,100 +91,139 @@ public sealed class DyeTab
             DrawPalette();
             ImGui.Spacing();
             ImGui.Separator();
-            result = DrawSlots(index, state);
+            DrawSlots();
             ImGui.Spacing();
             ImGui.Separator();
-            result = DrawSuggestions(index, state) ?? result;
+            DrawSuggestions();
+            ImGui.Spacing();
+            DrawCustomColor();
         }
 
         ImGui.EndChild();
-        return result;
+        return _result;
     }
 
-    // ---------- Left: the color and the scheme ----------
+    // ---------- Picking ----------
 
-    private void DrawColorPicker(IReadOnlyDictionary<GearSlot, SlotState> state)
+    /// <summary> One dye square. Left-click sets the slot being edited (main or accent), right-click sets the other one. </summary>
+    private void DyeSwatch(string id, Dye dye, Vector2 size)
     {
-        ImGui.TextColored(PickerWindow.HeaderColor, "Pick a color");
-        // A fixed width: sized to the space left, the wheel's height turned the panel's scrollbar on and off every frame,
-        // which resized the wheel each time and made it flicker.
-        var style = ImGui.GetStyle();
-        ImGui.SetNextItemWidth(320 * PickerWindow.Scale() - 2 * style.WindowPadding.X - style.ScrollbarSize - 2);
-        ImGui.ColorPicker3("##color", ref _color,
-            ImGuiColorEditFlags.NoSidePreview | ImGuiColorEditFlags.NoSmallPreview | ImGuiColorEditFlags.NoTooltip
-          | ImGuiColorEditFlags.PickerHueWheel);
-
-        ImGui.Spacing();
-        ImGui.TextColored(PickerWindow.MutedColor, "Or start from a dye you are wearing:");
-        var size = new Vector2(1.6f * ImGui.GetTextLineHeight());
-        var n    = 0;
-        foreach (var slot in DyeSlots)
+        var outline = dye.Id == _main ? MainOutline : dye.Id == _accent ? AccentOutline : 0u;
+        var target  = _editAccent ? "accent" : "main";
+        var other   = _editAccent ? "main" : "accent";
+        var tip     = $"{dye.Name}{(dye.Metallic ? " (metallic)" : string.Empty)}"
+          + (dye.Id == _main ? "\n(your main dye)" : dye.Id == _accent ? "\n(your accent dye)" : string.Empty)
+          + $"\nClick: set as {target}\nRight-click: set as {other}";
+        switch (Ui.SwatchClick(id, dye.Abgr, size, tip, outline))
         {
-            if (!state.TryGetValue(slot, out var s))
+            case ImGuiMouseButton.Left:
+                Pick(dye.Id, _editAccent);
+                break;
+            case ImGuiMouseButton.Right:
+                Pick(dye.Id, !_editAccent);
+                break;
+        }
+    }
+
+    private void Pick(byte id, bool accent)
+    {
+        if (accent) _accent = id;
+        else _main = id;
+        if (_applyOnClick)
+            _result = Apply(_main, _accent);
+    }
+
+    // ---------- Left: every dye, grouped like the game's dye window ----------
+
+    private void DrawDyeList()
+    {
+        ImGui.TextColored(PickerWindow.HeaderColor, "Dyes");
+        ImGui.SameLine();
+        ImGui.TextColored(PickerWindow.MutedColor, $"click: {(_editAccent ? "accent" : "main")}, right-click: {(_editAccent ? "main" : "accent")}");
+        ImGui.SetNextItemWidth(-1);
+        ImGui.InputTextWithHint("##dyesearch", "Search dyes...", ref _search, 64);
+        ImGui.Checkbox("Include metallic dyes", ref _metallic);
+        ImGui.Separator();
+
+        if (!ImGui.BeginChild("##dyegrid", new Vector2(-1, -1), false))
+        {
+            ImGui.EndChild();
+            return;
+        }
+
+        var size    = new Vector2(1.9f * ImGui.GetTextLineHeight());
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var perRow  = Math.Max(1, (int)((ImGui.GetContentRegionAvail().X + spacing) / (size.X + spacing)));
+        foreach (var (name, dyes) in _families)
+        {
+            var shown = dyes.Where(Visible).ToList();
+            if (shown.Count == 0)
                 continue;
-            foreach (var stain in s.Stains.Where(x => x != 0).Distinct())
+
+            ImGui.Spacing();
+            ImGui.TextColored(PickerWindow.MutedColor, name);
+            for (var i = 0; i < shown.Count; ++i)
             {
-                if (!_byId.TryGetValue(stain, out var dye))
-                    continue;
-                if (n++ % 8 != 0)
+                if (i % perRow != 0)
                     ImGui.SameLine();
-                if (Ui.Swatch($"##worn{slot}{stain}", dye.Abgr, size, $"{dye.Name}\nUse this color"))
-                    _color = dye.Rgb;
+                DyeSwatch($"##g{shown[i].Id}", shown[i], size);
             }
         }
 
-        if (n == 0)
-            ImGui.TextColored(PickerWindow.MutedColor, "(nothing dyed right now)");
-
-        ImGui.Spacing();
-        ImGui.TextColored(PickerWindow.HeaderColor, "Color scheme");
-        ImGui.SetNextItemWidth(-1);
-        ImGui.Combo("##scheme", ref _scheme, Schemes, Schemes.Length);
-        ImGui.Checkbox("Include metallic dyes", ref _metallic);
-        ImGui.Spacing();
-        ImGui.TextWrapped("Main goes in each item's first dye channel, accent in the second. Click a suggested dye to make it the main color, "
-          + "right-click it to make it the accent.");
+        ImGui.EndChild();
     }
 
-    // ---------- Right: main and accent, the slots, then all suggestions ----------
+    private bool Visible(Dye d)
+        => (_metallic || !d.Metallic) && (_search.Length == 0 || d.Name.Contains(_search, StringComparison.OrdinalIgnoreCase));
+
+    // ---------- Right: palette, slots, suggestions ----------
 
     private void DrawPalette()
     {
-        var size = new Vector2(2.2f * ImGui.GetTextLineHeight());
-        ImGui.TextColored(PickerWindow.HeaderColor, "Palette");
+        var size = new Vector2(2.4f * ImGui.GetTextLineHeight());
+        ImGui.TextColored(PickerWindow.HeaderColor, "Your palette");
         ImGui.SameLine();
-        ImGui.TextColored(PickerWindow.MutedColor, $"({Schemes[_scheme].ToLowerInvariant()})");
+        ImGui.TextColored(PickerWindow.MutedColor, "click Main or Accent to choose which one the dye clicks change");
 
-        DrawPaletteEntry("Main", _main, size);
-        ImGui.SameLine(0, 30 * PickerWindow.Scale());
-        DrawPaletteEntry("Accent", _accent, size);
-        ImGui.SameLine(0, 30 * PickerWindow.Scale());
+        DrawPaletteEntry("Main", false, size);
+        ImGui.SameLine(0, 24 * PickerWindow.Scale());
+        DrawPaletteEntry("Accent", true, size);
+        ImGui.SameLine(0, 24 * PickerWindow.Scale());
+        ImGui.BeginGroup();
         if (ImGui.Button("Swap"))
             (_main, _accent) = (_accent, _main);
+        if (ImGui.Button("Clear"))
+            (_main, _accent) = ((byte)0, (byte)0);
+        ImGui.EndGroup();
     }
 
-    private void DrawPaletteEntry(string label, byte id, Vector2 size)
+    private void DrawPaletteEntry(string label, bool accent, Vector2 size)
     {
-        var dye = _byId.GetValueOrDefault(id);
+        var id      = accent ? _accent : _main;
+        var dye     = _byId.GetValueOrDefault(id);
+        var editing = _editAccent == accent;
         ImGui.BeginGroup();
-        if (Ui.Swatch($"##pal{label}", dye?.Abgr ?? 0, size, dye == null ? "No dye" : $"{dye.Name}\nClick to use it as the picked color") && dye != null)
-            _color = dye.Rgb;
+        var tip = $"{dye?.Name ?? "No dye"}\nClick to make dye clicks change the {label.ToLowerInvariant()}.";
+        if (Ui.SwatchClick($"##pal{label}", dye?.Abgr ?? 0, size, tip, editing ? (accent ? AccentOutline : MainOutline) : 0u) != null)
+            _editAccent = accent;
         ImGui.SameLine();
         ImGui.BeginGroup();
-        ImGui.TextColored(PickerWindow.MutedColor, label);
+        ImGui.TextColored(editing ? PickerWindow.HeaderColor : PickerWindow.MutedColor, editing ? $"{label} (editing)" : label);
         ImGui.TextUnformatted(dye?.Name ?? "No dye");
         ImGui.EndGroup();
         ImGui.EndGroup();
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+            _editAccent = accent;
     }
 
-    private (string, bool)? DrawSlots(int? index, IReadOnlyDictionary<GearSlot, SlotState> state)
+    private void DrawSlots()
     {
         ImGui.TextColored(PickerWindow.HeaderColor, "Dye these slots");
         var n = 0;
         foreach (var slot in DyeSlots)
         {
-            var s     = state.GetValueOrDefault(slot);
-            var item  = s != null ? _catalog.ById.GetValueOrDefault((uint)s.ItemId) : null;
+            var s      = _state.GetValueOrDefault(slot);
+            var item   = s != null ? _catalog.ById.GetValueOrDefault((uint)s.ItemId) : null;
             var usable = s != null && s.ItemId != 0;
             if (n++ % 4 != 0)
                 ImGui.SameLine(0, 18 * PickerWindow.Scale());
@@ -184,35 +241,34 @@ public sealed class DyeTab
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                 ImGui.SetTooltip(!usable ? "Nothing in this slot."
                     : item == null ? "Item not in the list."
-                    : $"{item.Name}\n{(item.DyeCount == 0 ? "Normally can't be dyed." : item.DyeCount == 1 ? "One dye channel (gets the main color)." : "Two dye channels.")}");
+                    : $"{item.Name}\n{(item.DyeCount == 0 ? "Normally can't be dyed." : item.DyeCount == 1 ? "One dye channel (gets the main dye)." : "Two dye channels.")}");
         }
 
-        (string, bool)? result = null;
+        ImGui.Checkbox("Dye the ticked slots as soon as I click a dye", ref _applyOnClick);
         if (ImGui.Button("Apply main + accent"))
-            result = Apply(index, state, _main, _accent);
+            _result = Apply(_main, _accent);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Dye 1 gets the main color, dye 2 the accent.");
+            ImGui.SetTooltip("Dye 1 gets the main dye, dye 2 the accent.");
         ImGui.SameLine();
-        if (ImGui.Button("Main color only"))
-            result = Apply(index, state, _main, _main);
+        if (ImGui.Button("Main dye only"))
+            _result = Apply(_main, _main);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Both dye channels get the main color.");
+            ImGui.SetTooltip("Both dye channels get the main dye.");
         ImGui.SameLine();
         if (ImGui.Button("Remove dyes"))
-            result = Apply(index, state, 0, 0);
-        return result;
+            _result = Apply(0, 0);
     }
 
-    private (string, bool) Apply(int? index, IReadOnlyDictionary<GearSlot, SlotState> state, byte first, byte second)
+    private (string, bool) Apply(byte first, byte second)
     {
-        if (index is not { } i)
+        if (_index is not { } i)
             return ("Your character is not available.", true);
 
         var done   = 0;
         var errors = new List<string>();
         foreach (var slot in DyeSlots.Where(_selected.Contains))
         {
-            if (!state.TryGetValue(slot, out var s) || s.ItemId == 0)
+            if (!_state.TryGetValue(slot, out var s) || s.ItemId == 0)
                 continue;
             var channels = _catalog.ById.TryGetValue((uint)s.ItemId, out var item) ? item.DyeCount : (byte)2;
             var stains   = new[] { first, channels >= 2 ? second : (byte)0 };
@@ -226,73 +282,61 @@ public sealed class DyeTab
         return done == 0 ? ("Tick at least one slot with an item in it.", true) : ($"Dyed {done} slot{(done == 1 ? "" : "s")}.", false);
     }
 
-    private (string, bool)? DrawSuggestions(int? index, IReadOnlyDictionary<GearSlot, SlotState> state)
+    private void DrawSuggestions()
     {
-        ImGui.TextColored(PickerWindow.HeaderColor, "Matching dyes");
-        ImGui.SameLine();
-        ImGui.TextColored(PickerWindow.MutedColor, "closest first");
-        ImGui.SameLine();
-        ImGui.Checkbox("Dye ticked slots on click", ref _applyOnClick);
-        if (!ImGui.BeginChild("##sugg", new Vector2(-1, -1), false))
+        ImGui.TextColored(PickerWindow.HeaderColor, "Dyes that go with your main dye");
+        if (!_byId.TryGetValue(_main, out var main))
         {
-            ImGui.EndChild();
-            return null;
+            ImGui.TextColored(PickerWindow.MutedColor, "Pick a main dye on the left first.");
+            return;
         }
 
-        (string, bool)? result = null;
-
+        ImGui.SetNextItemWidth(200 * PickerWindow.Scale());
+        ImGui.Combo("##scheme", ref _scheme, Schemes, Schemes.Length);
         var size = new Vector2(1.9f * ImGui.GetTextLineHeight());
         foreach (var (label, target, matches) in _groups)
         {
             ImGui.PushID(label);
-            Ui.Swatch("##target", ToAbgr(target), size * 0.7f, $"{label}: the exact color");
-            ImGui.SameLine();
-            ImGui.TextUnformatted(label);
+            ImGui.TextColored(PickerWindow.MutedColor, label);
             foreach (var dye in matches)
             {
                 ImGui.SameLine();
-                var tip = $"{dye.Name}{(dye.Metallic ? " (metallic)" : string.Empty)}\nClick: use as main\nRight-click: use as accent{(_applyOnClick ? "\n(dyes the ticked slots right away)" : string.Empty)}";
-                if (Ui.Swatch($"##d{dye.Id}", dye.Abgr, size, tip, dye.Id == _main || dye.Id == _accent))
-                {
-                    _main = dye.Id;
-                    if (_applyOnClick)
-                        result = Apply(index, state, _main, _accent);
-                }
-
-                if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
-                {
-                    _accent = dye.Id;
-                    if (_applyOnClick)
-                        result = Apply(index, state, _main, _accent);
-                }
+                DyeSwatch($"##s{dye.Id}", dye, size);
             }
 
             ImGui.PopID();
         }
+    }
 
-        ImGui.EndChild();
-        return result;
+    private void DrawCustomColor()
+    {
+        if (!ImGui.CollapsingHeader("Advanced: match any color"))
+            return;
+
+        ImGui.TextColored(PickerWindow.MutedColor, "Pick any color and see the dyes closest to it.");
+        ImGui.SetNextItemWidth(260 * PickerWindow.Scale());
+        ImGui.ColorEdit3("##custom", ref _custom, ImGuiColorEditFlags.NoTooltip | ImGuiColorEditFlags.DisplayHex);
+        var size = new Vector2(1.9f * ImGui.GetTextLineHeight());
+        ImGui.TextColored(PickerWindow.MutedColor, "Closest");
+        foreach (var dye in Closest(_custom, 10))
+        {
+            ImGui.SameLine();
+            DyeSwatch($"##c{dye.Id}", dye, size);
+        }
     }
 
     private void Rebuild()
     {
-        // Keyed on the color in whole 0-255 steps: the picker nudges the float values a little while the mouse is over it,
-        // and rebuilding on every nudge reset the main and accent picks each frame, so clicks on the suggestions never stuck.
-        var key = $"{ToAbgr(_color):X8}|{_scheme}|{_metallic}";
+        var key = $"{_main}|{_scheme}|{_metallic}";
         if (key == _key)
             return;
 
-        var first = _key.Length == 0;
         _key = key;
         _groups.Clear();
-        foreach (var (label, target) in SchemeColors(_color, _scheme))
-            _groups.Add((label, target, Closest(target, 7)));
-
-        // Pick a fresh main and accent for the new color.
-        _main   = _groups[0].Matches.FirstOrDefault()?.Id ?? (byte)0;
-        _accent = _groups.Count > 1 ? _groups[1].Matches.FirstOrDefault(d => d.Id != _main)?.Id ?? (byte)0 : (byte)0;
-        if (first && _accent == 0)
-            _accent = _groups[0].Matches.Skip(1).FirstOrDefault()?.Id ?? (byte)0;
+        if (!_byId.TryGetValue(_main, out var main))
+            return;
+        foreach (var (label, target) in SchemeColors(main.Rgb, _scheme))
+            _groups.Add((label, target, Closest(target, 8).Where(d => d.Id != _main).Take(7).ToList()));
     }
 
     private List<Dye> Closest(Vector3 rgb, int count)
@@ -305,33 +349,48 @@ public sealed class DyeTab
     {
         var (h, s, v) = ToHsv(rgb);
         Vector3 Hue(float deg) => Hsv(h + deg / 360f, s, v);
-        yield return ("Base", rgb);
         switch (scheme)
         {
             case 0:
+                yield return ("Close to it", rgb);
                 yield return ("Lighter", Hsv(h, s * 0.6f, Math.Min(1, v + 0.25f)));
                 yield return ("Darker", Hsv(h, Math.Min(1, s * 1.1f), v * 0.55f));
                 break;
             case 1:
-                yield return ("Complement", Hue(180));
+                yield return ("Opposite color", Hue(180));
                 break;
             case 2:
-                yield return ("Neighbor +30°", Hue(30));
-                yield return ("Neighbor −30°", Hue(-30));
+                yield return ("Neighbor one way", Hue(30));
+                yield return ("Neighbor other way", Hue(-30));
                 break;
             case 3:
-                yield return ("Triad +120°", Hue(120));
-                yield return ("Triad −120°", Hue(-120));
+                yield return ("A third around", Hue(120));
+                yield return ("Two thirds around", Hue(-120));
                 break;
             default:
-                yield return ("Split +150°", Hue(150));
-                yield return ("Split −150°", Hue(-150));
+                yield return ("Split one way", Hue(150));
+                yield return ("Split other way", Hue(-150));
                 break;
         }
 
         // Neutrals go with everything.
-        yield return ("Neutral", new Vector3(v * 0.5f + 0.1f));
+        yield return ("Neutrals", new Vector3(v * 0.5f + 0.1f));
     }
+
+    /// <summary> The game's dye window tabs, by the Stain sheet's Shade column. </summary>
+    private static string FamilyName(byte shade, List<Dye> dyes)
+        => shade switch
+        {
+            2  => "Whites and greys",
+            4  => "Reds",
+            5  => "Browns",
+            6  => "Yellows",
+            7  => "Greens",
+            8  => "Blues",
+            9  => "Purples",
+            10 => "Special",
+            _  => "Other",
+        };
 
     private static Vector3 Hsv(float h, float s, float v)
     {
