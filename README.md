@@ -2,6 +2,23 @@
 
 A small companion plugin for Glamourer. Type `/gro` in game to open a gear picker that lists every item for a slot in release order (newest first by default, grouped under patch headers). Clicking an item applies it through Glamourer, the same as picking it in Glamourer's own window, and keeps the dyes already on that slot.
 
+## Install (custom plugin repository)
+
+1. In game, type `/xlsettings` and open the **Experimental** tab.
+2. Under **Custom Plugin Repositories**, paste this URL into the empty box, click the **+**, make sure its **Enabled** box is ticked, then click **Save and Close**:
+
+   ```
+   https://raw.githubusercontent.com/CToss/GlamourerReleaseOrder/main/repo.json
+   ```
+3. Type `/xlplugins`, search for **Glamourer Release Order** under **All Plugins**, and click **Install**.
+4. Type `/gro`.
+
+Updates arrive through Dalamud like any other plugin. If you used the dev plugin before, remove it from **Dev Plugin Locations** first so the two copies don't clash.
+
+## Releasing a new version
+
+Bump `<Version>` in `GlamourerReleaseOrder.csproj`, build, put the built `latest.zip` (the `.dll`, `.json` and `.deps.json` at its root) in `dist/`, and set `AssemblyVersion` and `LastUpdate` in `repo.json` to match. Dalamud offers the update once that is on `main`.
+
 ## Install as a dev plugin
 
 1. Put `GlamourerReleaseOrder.dll` and `GlamourerReleaseOrder.json` (from the `plugin` folder) together in a folder on your PC, for example `C:\FFXIV\DevPlugins\GlamourerReleaseOrder\`.
