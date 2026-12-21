@@ -35,6 +35,7 @@ public sealed class PickerWindow : Window
     private bool     _byItemId;
     private bool     _sameWeaponType = true;
     private bool     _onTarget;
+    private bool     _weaponHidden;
     private (GearSlot Slot, int Channel)? _dyeTarget;
     private string   _dyeSearch = string.Empty;
     private readonly List<(byte Id, uint Abgr, string Name)> _stainList = new();
@@ -243,6 +244,43 @@ public sealed class PickerWindow : Window
 
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Undo all Glamourer changes to this character's gear and appearance, like Glamourer's Revert to Game button.");
+
+        ImGui.SameLine();
+        if (ImGui.Button(_weaponHidden ? "Show weapon" : "Hide weapon"))
+        {
+            if (ObjectIndex() is { } i)
+            {
+                var error = _glamourer.SetWeaponVisible(i, _weaponHidden);
+                if (error.Length == 0)
+                    _weaponHidden = !_weaponHidden;
+                SetStatus(error.Length == 0 ? (_weaponHidden ? "Weapon hidden." : "Weapon shown.") : error, error.Length > 0);
+            }
+            else
+            {
+                SetStatus(_onTarget ? "Target someone first." : "Your character is not available.", true);
+            }
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Hide or show the weapons, like Glamourer's weapon toggle.");
+
+        ImGui.SameLine();
+        if (ImGui.Button("Clear all gear"))
+        {
+            if (ObjectIndex() is { } i)
+            {
+                var error = _glamourer.ClearGear(i);
+                SetStatus(error.Length == 0 ? "Removed all gear and dyes." : error, error.Length > 0);
+                RefreshState(i, true);
+            }
+            else
+            {
+                SetStatus(_onTarget ? "Target someone first." : "Your character is not available.", true);
+            }
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Remove every item (and so every dye) from all slots.");
 
         if (_status.Length > 0)
         {
