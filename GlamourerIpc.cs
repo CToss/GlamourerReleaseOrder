@@ -20,6 +20,7 @@ public sealed class GlamourerIpc
     private readonly ICallGateSubscriber<object, int, uint, ulong, int>                          _applyState;
     private readonly ICallGateSubscriber<bool?, int, object?>                                    _openMainWindow;
     private readonly ICallGateSubscriber<int, uint, ulong, int>                                  _revertState;
+    private readonly ICallGateSubscriber<int, ulong, bool, uint, ulong, int>                     _setMetaState;
 
     public GlamourerIpc(IDalamudPluginInterface pi)
     {
@@ -29,6 +30,7 @@ public sealed class GlamourerIpc
         _applyState = pi.GetIpcSubscriber<object, int, uint, ulong, int>("Glamourer.ApplyState");
         _openMainWindow = pi.GetIpcSubscriber<bool?, int, object?>("Glamourer.OpenMainWindow");
         _revertState    = pi.GetIpcSubscriber<int, uint, ulong, int>("Glamourer.RevertState");
+        _setMetaState   = pi.GetIpcSubscriber<int, ulong, bool, uint, ulong, int>("Glamourer.SetMetaState");
     }
 
     /// <summary> Glamourer's API version, or null if Glamourer is not loaded. </summary>
@@ -168,6 +170,34 @@ public sealed class GlamourerIpc
         {
             return $"Could not reach Glamourer: {e.Message}";
         }
+    }
+
+    /// <summary> Show or hide the weapons, like Glamourer's weapon visibility toggle. </summary>
+    public string SetWeaponVisible(int objectIndex, bool visible)
+    {
+        try
+        {
+            const ulong weaponState = 0x08; // MetaFlag.WeaponState.
+            return ErrorText(_setMetaState.InvokeFunc(objectIndex, weaponState, visible, 0, ApplyFlagOnce));
+        }
+        catch (Exception e)
+        {
+            return $"Could not reach Glamourer: {e.Message}";
+        }
+    }
+
+    /// <summary> Removes every item and dye from the given slots. Returns the first error, or empty. </summary>
+    public string ClearGear(int objectIndex)
+    {
+        var error = string.Empty;
+        foreach (var slot in GearCatalog.Slots)
+        {
+            var e = SetItem(objectIndex, slot, 0, [0, 0]);
+            if (error.Length == 0)
+                error = e;
+        }
+
+        return error;
     }
 
     public void OpenGlamourer()

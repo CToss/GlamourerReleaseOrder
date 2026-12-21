@@ -17,6 +17,9 @@ public sealed class PickerWindow : Window
     private static readonly Vector4 ErrorColor   = new(1f, 0.45f, 0.45f, 1f);
     private static readonly Vector4 SuccessColor = new(0.55f, 0.9f, 0.55f, 1f);
 
+    private readonly Configuration               _config;
+    private readonly Dalamud.Plugin.IDalamudPluginInterface _pi;
+    private readonly OwnedGear                _owned;
     private readonly GearCatalog                  _catalog;
     private readonly GlamourerIpc                 _glamourer;
     private readonly ITextureProvider             _textures;
@@ -32,6 +35,7 @@ public sealed class PickerWindow : Window
     private bool     _byItemId;
     private bool     _sameWeaponType = true;
     private bool     _onTarget;
+    private bool     _weaponHidden;
     private (GearSlot Slot, int Channel)? _dyeTarget;
     private string   _dyeSearch = string.Empty;
     private readonly List<(byte Id, uint Abgr, string Name)> _stainList = new();
@@ -55,11 +59,14 @@ public sealed class PickerWindow : Window
     private bool                            _statusError;
 
     public PickerWindow(GearCatalog catalog, GlamourerIpc glamourer, ITextureProvider textures, IObjectTable objects,
-        ITargetManager targets, IDataManager data, CustomizeCatalog customize, DyeTab dyeTab, CollectionTab collectionTab,
+        ITargetManager targets, IDataManager data, Configuration config, Dalamud.Plugin.IDalamudPluginInterface pi, OwnedGear owned, CustomizeCatalog customize, DyeTab dyeTab, CollectionTab collectionTab,
         FashionTab fashionTab)
         : base($"Glamourer Reforged v{typeof(PickerWindow).Assembly.GetName().Version?.ToString(3)}###GlamourerReleaseOrder")
     {
         _catalog   = catalog;
+        _config    = config;
+        _pi        = pi;
+        _owned     = owned;
         _glamourer = glamourer;
         _textures  = textures;
         _objects   = objects;
@@ -237,6 +244,43 @@ public sealed class PickerWindow : Window
 
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Undo all Glamourer changes to this character's gear and appearance, like Glamourer's Revert to Game button.");
+
+        ImGui.SameLine();
+        if (ImGui.Button(_weaponHidden ? "Show weapon" : "Hide weapon"))
+        {
+            if (ObjectIndex() is { } i)
+            {
+                var error = _glamourer.SetWeaponVisible(i, _weaponHidden);
+                if (error.Length == 0)
+                    _weaponHidden = !_weaponHidden;
+                SetStatus(error.Length == 0 ? (_weaponHidden ? "Weapon hidden." : "Weapon shown.") : error, error.Length > 0);
+            }
+            else
+            {
+                SetStatus(_onTarget ? "Target someone first." : "Your character is not available.", true);
+            }
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Hide or show the weapons, like Glamourer's weapon toggle.");
+
+        ImGui.SameLine();
+        if (ImGui.Button("Clear all gear"))
+        {
+            if (ObjectIndex() is { } i)
+            {
+                var error = _glamourer.ClearGear(i);
+                SetStatus(error.Length == 0 ? "Removed all gear and dyes." : error, error.Length > 0);
+                RefreshState(i, true);
+            }
+            else
+            {
+                SetStatus(_onTarget ? "Target someone first." : "Your character is not available.", true);
+            }
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Remove every item (and so every dye) from all slots.");
 
         if (_status.Length > 0)
         {
@@ -457,6 +501,19 @@ public sealed class PickerWindow : Window
         }
 
         ImGui.SameLine();
+        var ownedOnly = _config.OwnedOnly;
+        if (ImGui.Checkbox("Owned", ref ownedOnly))
+        {
+            _config.OwnedOnly = ownedOnly;
+            _pi.SavePluginConfig(_config);
+            _scrollToCurrent = 0;
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Only list gear you own: inventory, armoury chest, saddlebags, glamour dresser and armoire.\n"
+              + "The dresser and armoire are remembered from the last time you opened them"
+              + (_owned.DresserKnown && _owned.ArmoireKnown ? "." : " (open them once, they are not known yet)."));
+        ImGui.SameLine();
         ImGui.Checkbox("Newest first", ref _newestFirst);
         ImGui.SameLine();
         ImGui.Checkbox("By item ID", ref _byItemId);
@@ -480,7 +537,9 @@ public sealed class PickerWindow : Window
         var weaponCategory = IsWeaponSlot && _sameWeaponType && _catalog.ById.TryGetValue((uint)CurrentItem(_slot), out var cur)
             ? cur.UiCategory
             : 0u;
-        var key = $"{_slot}|{_search}|{_expansion}|{_newestFirst}|{_byItemId}|{weaponCategory}";
+        if (_config.OwnedOnly)
+            _owned.Refresh();
+        var key = $"{_slot}|{_search}|{_expansion}|{_newestFirst}|{_byItemId}|{weaponCategory}|{_config.OwnedOnly}|{(_config.OwnedOnly ? _owned.Count : 0)}";
         if (key == _rowsKey)
             return;
 
@@ -492,6 +551,8 @@ public sealed class PickerWindow : Window
             items = items.Where(i => i.Patch.Major == _expansion);
         if (weaponCategory != 0)
             items = items.Where(i => i.UiCategory == weaponCategory);
+        if (_config.OwnedOnly)
+            items = items.Where(i => _owned.Owns(i.Id));
         if (_search.Length > 0)
             items = items.Where(i => i.Name.Contains(_search, StringComparison.OrdinalIgnoreCase));
 
