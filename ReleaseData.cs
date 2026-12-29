@@ -48,7 +48,7 @@ public sealed class ReleaseData
         }
     }
 
-    /// <summary> Patch of a collectible: kind C (minion), M (mount), E (emote) or O (orchestrion roll). </summary>
+    /// <summary> Patch of a collectible: kind C (minion), M (mount), E (emote), O (orchestrion roll) or G (facewear). </summary>
     public PatchInfo GetCollectible(char kind, uint id)
         => _collectPatch.TryGetValue((kind, id), out var p) ? p : PatchInfo.Unknown;
 

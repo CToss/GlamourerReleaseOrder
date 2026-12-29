@@ -12,7 +12,7 @@ namespace GlamourerReleaseOrder;
 
 /// <summary> Which gear the player owns: bags, armoury chest, saddlebags, glamour dresser and armoire. </summary>
 public sealed unsafe class OwnedGear(IDalamudPluginInterface pi, Configuration config, IGameInventory inventory, IPlayerState player,
-    IDataManager data)
+    IDataManager data, IUnlockState unlocks)
 {
     private static readonly GameInventoryType[] Containers =
     [
@@ -25,15 +25,20 @@ public sealed unsafe class OwnedGear(IDalamudPluginInterface pi, Configuration c
     ];
 
     private readonly HashSet<uint> _owned = new();
+    private readonly HashSet<uint> _facewear = new();
     private DateTime _next = DateTime.MinValue;
     private (uint Row, uint Item)[]? _cabinet;
 
     public bool DresserKnown { get; private set; }
     public bool ArmoireKnown { get; private set; }
-    public int  Count => _owned.Count;
+    public int  Count => _owned.Count + _facewear.Count;
 
     public bool Owns(uint itemId)
         => _owned.Contains(itemId);
+
+    /// <summary> Facewear is not an item you hold; the game tracks it as an unlock. </summary>
+    public bool OwnsFacewear(uint glassesId)
+        => _facewear.Contains(glassesId);
 
     /// <summary> Re-reads everything every few seconds. Call from the UI thread. </summary>
     public void Refresh()
@@ -59,6 +64,8 @@ public sealed unsafe class OwnedGear(IDalamudPluginInterface pi, Configuration c
             // Not logged in.
         }
 
+        ReadFacewear();
+
         var id = player.IsLoaded ? player.ContentId : 0;
         if (id == 0)
             return;
@@ -71,6 +78,23 @@ public sealed unsafe class OwnedGear(IDalamudPluginInterface pi, Configuration c
         ArmoireKnown = config.Armoire.TryGetValue(id, out var armoire);
         if (dresser != null) _owned.UnionWith(dresser);
         if (armoire != null) _owned.UnionWith(armoire);
+    }
+
+    private void ReadFacewear()
+    {
+        _facewear.Clear();
+        try
+        {
+            foreach (var row in data.GetExcelSheet<Glasses>())
+            {
+                if (row.RowId != 0 && unlocks.IsGlassesUnlocked(row))
+                    _facewear.Add(row.RowId);
+            }
+        }
+        catch
+        {
+            // Not logged in.
+        }
     }
 
     private bool ReadDresser(ulong id)

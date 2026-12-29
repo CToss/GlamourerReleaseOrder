@@ -303,7 +303,7 @@ public sealed class PickerWindow : Window
         foreach (var slot in GearCatalog.Slots)
         {
             var state = _state.GetValueOrDefault(slot);
-            _catalog.ById.TryGetValue((uint)(state?.ItemId ?? 0), out var item);
+            var item  = _catalog.Find(slot, state?.ItemId ?? 0);
 
             var start = ImGui.GetCursorPos();
             ImGui.PushID((int)slot);
@@ -318,7 +318,7 @@ public sealed class PickerWindow : Window
             var hovered = ImGui.IsItemHovered();
             if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Right))
                 ApplyToSlot(index, slot, 0, [0, 0], $"Removed {SlotName(slot)}.");
-            else if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Middle) && state != null)
+            else if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Middle) && state != null && slot != GearSlot.Facewear)
                 ApplyToSlot(index, slot, state.ItemId, new byte[state.Stains.Length], $"Removed dyes from {SlotName(slot)}.");
 
             var end = ImGui.GetCursorPos();
@@ -340,13 +340,14 @@ public sealed class PickerWindow : Window
             if (hovered)
             {
                 var info = item != null
-                    ? $"{item.Name}\n{item.Patch.Name}\nItem level {item.ItemLevel}  ·  Item ID {item.Id}{StainText(state)}\n\n"
+                    ? $"{ItemInfo(slot, item)}{StainText(state)}\n\n"
                     : string.Empty;
-                ImGui.SetTooltip(info + "Left-click: browse this slot\nRight-click: remove the item\nMiddle-click: remove dyes");
+                ImGui.SetTooltip(info + "Left-click: browse this slot\nRight-click: remove the item"
+                  + (slot == GearSlot.Facewear ? string.Empty : "\nMiddle-click: remove dyes"));
             }
 
             // Dye buttons, one per dye channel.
-            if (state != null && state.ItemId != 0)
+            if (slot != GearSlot.Facewear && state != null && state.ItemId != 0)
             {
                 var channels = Math.Max(1, Math.Min(2, (int)(item?.DyeCount ?? 2)));
                 for (var ch = 0; ch < channels; ++ch)
@@ -510,7 +511,7 @@ public sealed class PickerWindow : Window
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Only list gear you own: inventory, armoury chest, saddlebags, glamour dresser and armoire.\n"
+            ImGui.SetTooltip(_slot == GearSlot.Facewear ? "Only list facewear you have unlocked." : "Only list gear you own: inventory, armoury chest, saddlebags, glamour dresser and armoire.\n"
               + "The dresser and armoire are remembered from the last time you opened them"
               + (_owned.DresserKnown && _owned.ArmoireKnown ? "." : " (open them once, they are not known yet)."));
         ImGui.SameLine();
@@ -552,7 +553,7 @@ public sealed class PickerWindow : Window
         if (weaponCategory != 0)
             items = items.Where(i => i.UiCategory == weaponCategory);
         if (_config.OwnedOnly)
-            items = items.Where(i => _owned.Owns(i.Id));
+            items = items.Where(i => _slot == GearSlot.Facewear ? _owned.OwnsFacewear(i.Id) : _owned.Owns(i.Id));
         if (_search.Length > 0)
             items = items.Where(i => i.Name.Contains(_search, StringComparison.OrdinalIgnoreCase));
 
@@ -617,7 +618,7 @@ public sealed class PickerWindow : Window
             if (ImGui.Selectable($"##{item.Id}", item.Id == current, ImGuiSelectableFlags.None, new Vector2(0, iconSize.Y)))
                 Apply(index, item);
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip($"{item.Name}\n{item.Patch.Name}\nItem level {item.ItemLevel}  ·  Item ID {item.Id}");
+                ImGui.SetTooltip(ItemInfo(_slot, item));
 
             ImGui.SetCursorPos(start);
             DrawIcon(item.Icon, iconSize);
@@ -626,7 +627,9 @@ public sealed class PickerWindow : Window
             ImGui.SetCursorPos(new Vector2(textX, y + mid));
             ImGui.TextUnformatted(item.Name);
             ImGui.SetCursorPos(new Vector2(textX, y + mid + ImGui.GetTextLineHeight()));
-            ImGui.TextColored(MutedColor, $"Patch {item.Patch.Version}  ·  i{item.ItemLevel}");
+            ImGui.TextColored(MutedColor, _slot == GearSlot.Facewear
+                ? $"Patch {item.Patch.Version}"
+                : $"Patch {item.Patch.Version}  ·  i{item.ItemLevel}");
         }
 
         ImGui.SetCursorPos(new Vector2(0, _rows.Count * rowH));
@@ -666,6 +669,11 @@ public sealed class PickerWindow : Window
         _status      = text;
         _statusError = error;
     }
+
+    private static string ItemInfo(GearSlot slot, GearItem item)
+        => slot == GearSlot.Facewear
+            ? $"{item.Name}\n{item.Patch.Name}"
+            : $"{item.Name}\n{item.Patch.Name}\nItem level {item.ItemLevel}  ·  Item ID {item.Id}";
 
     private static string SlotName(GearSlot slot)
         => slot switch

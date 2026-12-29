@@ -37,6 +37,7 @@ Glamourer must be installed and enabled. Built against Dalamud API 15 (Dalamud 1
 ## Window
 
 - **Left side**: one row per slot, like Glamourer's Equipment panel, with the item's icon, name and patch. Left-click a slot to browse it, right-click to remove the item, middle-click to remove its dyes. The color squares on the right of each row are its dye channels: click one to pick a dye.
+- **Facewear** has its own row under the weapons. Pick it to list glasses and other facewear in release order and apply them through Glamourer. **Owned** shows the facewear you have unlocked. Facewear can't be dyed.
 - **Right side**: every item for that slot with its icon, grouped under patch headers, newest first. Click one to apply it. **Remove item** clears the slot.
 - **Apply to**: you or your current target.
 - **Search** and **expansion** filters, **Newest first**, and **By item ID** (sorts by the game's item ID instead of patch data; about one in five items is out of patch order that way).
@@ -83,7 +84,7 @@ Needs the .NET 10 SDK. In the `source` folder run `dotnet build -c Release`. On 
 
 ## Data credits
 
-`Data/item-patch.tsv` and `Data/patches.tsv` are converted from FFXIV Teamcraft's `item-patch.json` and `patch-names.json` (github.com/ffxiv-teamcraft/ffxiv-teamcraft). `Data/collect-patch.tsv` (minion, mount, emote and orchestrion patches) is converted from xivapi's ffxiv-datamining-patches (`Companion`, `Mount`, `Emote`, `Orchestrion`), the same tables Teamcraft builds its patch data from. Glamourer IPC labels match Glamourer.Api (Ottermandias).
+`Data/item-patch.tsv` and `Data/patches.tsv` are converted from FFXIV Teamcraft's `item-patch.json` and `patch-names.json` (github.com/ffxiv-teamcraft/ffxiv-teamcraft). `Data/collect-patch.tsv` (minion, mount, emote, orchestrion and facewear patches) is converted from xivapi's ffxiv-datamining-patches (`Companion`, `Mount`, `Emote`, `Orchestrion`), the same tables Teamcraft builds its patch data from. Glamourer IPC labels match Glamourer.Api (Ottermandias).
 
 ## Name and icon
 

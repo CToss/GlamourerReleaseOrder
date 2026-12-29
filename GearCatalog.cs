@@ -21,6 +21,9 @@ public enum GearSlot : byte
     Wrists   = 11,
     RFinger  = 12,
     LFinger  = 14,
+
+    // Not an ApiEquipSlot: facewear is a "bonus item" in Glamourer, with its own IDs and IPC call.
+    Facewear = 100,
 }
 
 public sealed record GearItem(uint Id, string Name, uint Icon, uint ItemLevel, uint UiCategory, PatchInfo Patch, byte DyeCount);
@@ -32,11 +35,14 @@ public sealed class GearCatalog
     [
         GearSlot.Head, GearSlot.Body, GearSlot.Hands, GearSlot.Legs, GearSlot.Feet,
         GearSlot.Ears, GearSlot.Neck, GearSlot.Wrists, GearSlot.RFinger, GearSlot.LFinger,
-        GearSlot.MainHand, GearSlot.OffHand,
+        GearSlot.MainHand, GearSlot.OffHand, GearSlot.Facewear,
     ];
 
     private readonly Dictionary<GearSlot, List<GearItem>> _bySlot = new();
     public readonly Dictionary<uint, GearItem> ById = new();
+
+    // Facewear IDs are rows of the Glasses sheet and overlap item IDs, so they are kept apart from ById.
+    private readonly Dictionary<uint, GearItem> _facewearById = new();
 
     public GearCatalog(IDataManager data, ReleaseData release)
     {
@@ -81,12 +87,27 @@ public sealed class GearCatalog
                 ById[row.RowId] = item;
         }
 
+        foreach (var row in data.GetExcelSheet<Glasses>())
+        {
+            var name = row.Name.ExtractText();
+            if (row.RowId == 0 || string.IsNullOrWhiteSpace(name))
+                continue;
+
+            var item = new GearItem(row.RowId, name, (uint)row.Icon, 0, 0, release.GetCollectible('G', row.RowId), 0);
+            _bySlot[GearSlot.Facewear].Add(item);
+            _facewearById[row.RowId] = item;
+        }
+
         foreach (var list in _bySlot.Values)
             list.Sort(Compare);
     }
 
     public IReadOnlyList<GearItem> For(GearSlot slot)
         => _bySlot[slot];
+
+    /// <summary> The entry with this ID in this slot, or null. </summary>
+    public GearItem? Find(GearSlot slot, ulong id)
+        => (slot == GearSlot.Facewear ? _facewearById : ById).GetValueOrDefault((uint)id);
 
     /// <summary> Oldest first: by patch release date, then by item ID inside a patch. </summary>
     public static int Compare(GearItem a, GearItem b)
@@ -101,7 +122,7 @@ public sealed class GearCatalog
         => a.Id.CompareTo(b.Id);
 
     public IEnumerable<int> Expansions
-        => ById.Values.Select(i => i.Patch.Major).Distinct().Order();
+        => ById.Values.Concat(_facewearById.Values).Select(i => i.Patch.Major).Distinct().Order();
 
     public static string ExpansionName(int major)
         => major switch
