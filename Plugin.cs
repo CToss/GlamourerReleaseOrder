@@ -37,6 +37,8 @@ public sealed class Plugin : IDalamudPlugin
         {
             HelpMessage = "Open Glamourer Reforged, the release-order gear picker for Glamourer.",
         });
+        // Dalamud hides plugin windows in group pose unless the plugin opts out.
+        _pi.UiBuilder.DisableGposeUiHide = true;
         _pi.UiBuilder.Draw         += _windows.Draw;
         _pi.UiBuilder.OpenMainUi   += _picker.Toggle;
         _pi.UiBuilder.OpenConfigUi += _picker.Toggle;
