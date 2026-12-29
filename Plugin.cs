@@ -28,7 +28,7 @@ public sealed class Plugin : IDalamudPlugin
         var config      = pi.GetPluginConfig() as Configuration ?? new Configuration();
         var glamourer   = new GlamourerIpc(pi);
         var collections = new CollectionCatalog(data, unlocks, release);
-        var owned       = new OwnedGear(pi, config, inventory, player, data);
+        var owned       = new OwnedGear(pi, config, inventory, player, data, unlocks);
         _picker = new PickerWindow(catalog, glamourer, textures, objects, targets, data, config, pi, owned, new CustomizeCatalog(data, textures, release),
             new DyeTab(data, catalog, glamourer), new CollectionTab(collections, textures), new FashionTab(catalog, owned, glamourer, textures, data));
         _windows.AddWindow(_picker);

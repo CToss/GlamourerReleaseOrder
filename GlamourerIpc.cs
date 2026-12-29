@@ -13,9 +13,11 @@ public sealed record SlotState(ulong ItemId, byte[] Stains);
 public sealed class GlamourerIpc
 {
     private const ulong ApplyFlagOnce = 0x01; // Treated like a manual change in Glamourer's UI.
+    private const byte  GlassesSlot   = 1;    // ApiBonusSlot.Glasses.
 
     private readonly ICallGateSubscriber<(int, int)>                                             _apiVersion;
     private readonly ICallGateSubscriber<int, byte, ulong, IReadOnlyList<byte>, uint, ulong, int> _setItem;
+    private readonly ICallGateSubscriber<int, byte, ulong, uint, ulong, int>                     _setBonusItem;
     private readonly ICallGateSubscriber<int, uint, (int, JObject?)>                             _getState;
     private readonly ICallGateSubscriber<object, int, uint, ulong, int>                          _applyState;
     private readonly ICallGateSubscriber<bool?, int, object?>                                    _openMainWindow;
@@ -26,6 +28,7 @@ public sealed class GlamourerIpc
     {
         _apiVersion = pi.GetIpcSubscriber<(int, int)>("Glamourer.ApiVersion.V2");
         _setItem    = pi.GetIpcSubscriber<int, byte, ulong, IReadOnlyList<byte>, uint, ulong, int>("Glamourer.SetItem.V3");
+        _setBonusItem = pi.GetIpcSubscriber<int, byte, ulong, uint, ulong, int>("Glamourer.SetBonusItem");
         _getState   = pi.GetIpcSubscriber<int, uint, (int, JObject?)>("Glamourer.GetState");
         _applyState = pi.GetIpcSubscriber<object, int, uint, ulong, int>("Glamourer.ApplyState");
         _openMainWindow = pi.GetIpcSubscriber<bool?, int, object?>("Glamourer.OpenMainWindow");
@@ -84,6 +87,10 @@ public sealed class GlamourerIpc
                     stains.Add(s.Value<byte>());
                 ret[slot] = new SlotState(itemId, stains.ToArray());
             }
+
+            // Facewear sits next to the equipment, and has no dyes.
+            if (state["Bonus"]?["Glasses"] is JObject glasses)
+                ret[GearSlot.Facewear] = new SlotState(glasses["BonusId"]?.Value<ulong>() ?? 0, []);
         }
         catch
         {
@@ -246,6 +253,9 @@ public sealed class GlamourerIpc
     {
         try
         {
+            if (slot == GearSlot.Facewear)
+                return ErrorText(_setBonusItem.InvokeFunc(objectIndex, GlassesSlot, itemId, 0, ApplyFlagOnce));
+
             // Dalamud converts IPC arguments through JSON, where a byte[] becomes a base64 string that cannot be read back
             // as IReadOnlyList<byte>. A List<byte> becomes a plain number array, which converts fine.
             var stains = new List<byte>(newStains ?? GetSlot(objectIndex, slot)?.Stains ?? [0, 0]);
